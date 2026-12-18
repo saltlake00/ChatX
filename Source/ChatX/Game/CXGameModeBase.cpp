@@ -81,7 +81,14 @@ bool ACXGameModeBase::IsGuessNumberString(const FString& InNumberString)
 				break;
 			}
 
-			UniqueDigits.Add(C);
+			// 이미 나온 숫자면 중복이다 (README: 1~9, 중복 없음).
+			bool bAlreadyInSet = false;
+			UniqueDigits.Add(C, &bAlreadyInSet);
+			if (bAlreadyInSet)
+			{
+				bIsUnique = false;
+				break;
+			}
 		}
 
 		if (bIsUnique == false)
@@ -146,11 +153,12 @@ void ACXGameModeBase::PrintChatMessageString(
 			{
 				FString CombinedMessageString = InChatMessageString + TEXT(" -> ") + JudgeResultString;
 				CXPlayerContoller->ClientRPCPrintChatMessageString(CombinedMessageString);
-
-				int32 StrikeCount = FCString::Atoi(*JudgeResultString.Left(1));
-				JudgeGame(InChattingPlayerController, StrikeCount);
 			}
 		}
+
+		// 판정은 추측 한 번에 한 번만 한다. 접속한 컨트롤러 수만큼 돌면 승리 알림과 리셋이 겹쳐 일어난다.
+		int32 StrikeCount = FCString::Atoi(*JudgeResultString.Left(1));
+		JudgeGame(InChattingPlayerController, StrikeCount);
 	}
 	else
 	{
@@ -199,10 +207,10 @@ void ACXGameModeBase::JudgeGame(ACXPlayerController* InChattingPlayerController,
 			{
 				FString CombinedMessageString = CXPS->PlayerNameString + TEXT(" has won the game.");
 				CXPlayerController->NotificationText = FText::FromString(CombinedMessageString);
-
-				ResetGame();
 			}
 		}
+
+		ResetGame();
 	}
 	else
 	{
@@ -225,9 +233,9 @@ void ACXGameModeBase::JudgeGame(ACXPlayerController* InChattingPlayerController,
 			for (const auto& CXPlayerController : AllPlayerControllers)
 			{
 				CXPlayerController->NotificationText = FText::FromString(TEXT("Draw..."));
-
-				ResetGame();
 			}
+
+			ResetGame();
 		}
 	}
 }
